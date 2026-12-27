@@ -20,7 +20,7 @@ name = "kernsp"
 path = "src/main.rs"
 
 [dependencies]
-kern = { package = "kern-core", version = "0.1.0", path = "../kern-core" }
+kern = { package = "kernspeicher-core", version = "0.1.0", path = "../kern-core" }
 clap = { version = "4", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"

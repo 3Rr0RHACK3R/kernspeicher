@@ -1,4 +1,4 @@
-# Kernspeicher core engine (`kern-core`)
+# Kernspeicher core engine (`kernspeicher-core`)
 
 This package contains the internal engine used by the public **`kernsp`**
 package. It provides the platform backends and typed process-memory API.

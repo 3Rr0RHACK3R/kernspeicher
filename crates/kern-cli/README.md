@@ -16,7 +16,7 @@ Kernspeicher is distributed as one public Rust package with two interfaces:
 - **Library:** add the `kernsp` crate to a Rust application and call the API
   directly.
 
-Both interfaces use the same `kern-core` engine internally.
+Both interfaces use the same `kernspeicher-core` engine internally.
 
 ## Installation
 
@@ -256,20 +256,20 @@ Run the workspace tests from the repository root:
 cargo test --workspace
 ```
 
-The workspace contains two publishable packages. `kern-core` is the engine
+The workspace contains two publishable packages. `kernspeicher-core` is the engine
 implementation dependency; `kernsp` is the public package users install and
 add to their applications. Publish the dependency first:
 
 ```bash
-cargo package -p kern-core
-cargo publish -p kern-core
+cargo package -p kernspeicher-core
+cargo publish -p kernspeicher-core
 
-# After kern-core is available from the crates.io index:
+# After kernspeicher-core is available from the crates.io index:
 cargo package -p kernsp
 cargo publish -p kernsp
 ```
 
-The `kern-core` package must be available on crates.io before publishing
+The `kernspeicher-core` package must be available on crates.io before publishing
 `kernsp`, because `kernsp` depends on it.
 
 ## Contact
