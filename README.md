@@ -272,8 +272,3 @@ cargo publish -p kernsp
 The `kernspeicher-core` package must be available on crates.io before publishing
 `kernsp`, because `kernsp` depends on it.
 
-## Contact
-
-Found a bug, have a question, or want to contribute?
-
-**Email:** hypernovaf2004v10slicks@gmail.com
