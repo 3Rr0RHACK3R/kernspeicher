@@ -1,0 +1,39 @@
+[package]
+name = "kern-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+description = "Core engine for Kernspeicher, a cross-platform process-memory inspection library."
+keywords = ["process-memory", "memory", "debugging", "introspection"]
+categories = ["development-tools"]
+
+[lib]
+name = "kern"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+memchr = "2"
+thiserror = "1"
+mlua = { version = "0.10", features = ["lua54", "vendored"], optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nix = { version = "0.27", features = ["process", "uio"] }
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Threading",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Memory",
+] }
+
+[features]
+default = []
+lua = ["dep:mlua"]

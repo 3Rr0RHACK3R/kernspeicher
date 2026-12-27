@@ -1,0 +1,22 @@
+{
+  "target": { "module": "game.exe" },
+  "structs": {
+    "Player": {
+      "fields": {
+        "health": { "offset": "0x10", "type": "i32" },
+        "ammo": { "offset": "0x14", "type": "i32", "xor": "0x5A5A5A5A" },
+        "name": { "offset": "0x20", "type": "utf8", "len": 32 }
+      }
+    }
+  },
+  "roots": {
+    "local_player": {
+      "struct": "Player",
+      "signature": "48 8B 05 ?? ?? ?? ?? 48 85 C0",
+      "resolve": "riprelative",
+      "displacement_at": 3,
+      "instruction_length": 7,
+      "dereference": 1
+    }
+  }
+}
