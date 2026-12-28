@@ -248,27 +248,8 @@ cargo build -p kernsp --features lua
 - Signature resolution reports zero or multiple matches instead of silently
   choosing an arbitrary result.
 
-## Development and publishing
-
-Run the workspace tests from the repository root:
-
-```bash
-cargo test --workspace
-```
-
-The workspace contains two publishable packages. `kernspeicher-core` is the engine
-implementation dependency; `kernsp` is the public package users install and
-add to their applications. Publish the dependency first:
-
-```bash
-cargo package -p kernspeicher-core
-cargo publish -p kernspeicher-core
-
-# After kernspeicher-core is available from the crates.io index:
-cargo package -p kernsp
-cargo publish -p kernsp
-```
-
-The `kernspeicher-core` package must be available on crates.io before publishing
-`kernsp`, because `kernsp` depends on it.
-
+## Contact
+  
+  Found a bug, have a question, or want to contribute?
+  
+  **Email:** kernsp.mail@proton.me
