@@ -74,21 +74,6 @@ field. See `examples/example.json` for the full worked example.
 - Signature resolution refuses to guess: zero matches or more than one
   match is a hard error, never "picks the first one."
 
-## Development
-
-```bash
-cargo test --workspace
-```
-
-## Publishing
-
-`kernspeicher` depends on `kernspeicher-lib`, so publish the library first:
-
-```bash
-cargo publish -p kernspeicher-lib
-# once it's live on crates.io's index:
-cargo publish -p kernspeicher
-```
 
 ## Contact
 
