@@ -1,30 +1,26 @@
 [package]
-name = "kernsp"
+name = "kernspeicher"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
 
-description = "Kernspeicher: cross-platform process-memory inspection, typed memory access, and scanning."
+description = "Kernspeicher: a command-line tool for reading and writing another process's memory through a JSON map. Built on the `kernspeicher-lib` library."
 readme = "README.md"
 keywords = ["process-memory", "memory", "debugging", "introspection", "scanner"]
 categories = ["command-line-utilities", "development-tools"]
 
-[lib]
-name = "kernsp"
-path = "src/lib.rs"
-
 [[bin]]
-name = "kernsp"
+name = "kernspeicher"
 path = "src/main.rs"
 
 [dependencies]
-kern = { package = "kernspeicher-core", version = "0.1.0", path = "../kern-core" }
+kernspeicher-lib = { version = "0.1", path = "../kernspeicher-lib" }
 clap = { version = "4", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"
 
 [features]
 default = []
-lua = ["kern/lua"]
+lua = ["kernspeicher-lib/lua"]

@@ -1,9 +1,9 @@
 use clap::{Parser, Subcommand};
-use kern::{Address, FieldType, Map, Process, Value};
+use kernspeicher_lib::{Address, FieldType, Map, Process, Value};
 
 #[derive(Parser)]
 #[command(
-    name = "kernsp",
+    name = "kernspeicher",
     about = "Kernspeicher: read/write another process's memory via a JSON map"
 )]
 struct Cli {
@@ -379,7 +379,7 @@ mod tests {
     #[test]
     fn clap_accepts_the_write_command_arguments() {
         let cli = Cli::try_parse_from([
-            "kernsp",
+            "kernspeicher",
             "write",
             "--process",
             "fixture.exe",

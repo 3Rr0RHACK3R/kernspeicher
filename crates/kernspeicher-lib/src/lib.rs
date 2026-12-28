@@ -1,4 +1,4 @@
-//! # Kernspeicher ("kern")
+//! # Kernspeicher Library (`kernspeicher-lib`)
 //!
 //! A small, cross-platform engine for reading and writing another process's
 //! memory through a human-readable map instead of hardcoded offsets.

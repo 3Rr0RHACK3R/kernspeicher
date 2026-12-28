@@ -2,7 +2,7 @@
 //! test process. This runs on Linux and Windows (including under Wine) and
 //! avoids modifying any unrelated process.
 
-use kern::{Address, Map, Process, Value};
+use kernspeicher_lib::{Address, Map, Process, Value};
 
 fn test_map() -> Map {
     serde_json::from_str(

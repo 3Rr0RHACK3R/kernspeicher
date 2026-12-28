@@ -1,167 +1,33 @@
-# Kernspeicher (`kernsp`)
+# Kernspeicher
 
-Kernspeicher is a cross-platform (Linux + Windows) process-memory inspection
-engine. **`kernsp`** is its short name, published Rust package name, library
-crate name, and command-line executable name.
+A cross-platform (Linux + Windows) process-memory inspection engine. Read
+and write another process's memory through a human-readable JSON map
+instead of hardcoded offsets scattered through application code.
 
-It reads and writes another process's memory through a human-readable JSON
-map rather than hardcoded offsets scattered through application code. A map
-describes struct fields and how to find a root pointer at runtime, using byte
-signatures and pointer resolution instead of relying only on absolute
-addresses.
+This repository publishes two crates:
 
-Kernspeicher is distributed as one public Rust package with two interfaces:
+| Crate | What it is | Install |
+|---|---|---|
+| [`kernspeicher-lib`](crates/kernspeicher-lib) | the library -- what most people actually want | `cargo add kernspeicher-lib` |
+| [`kernspeicher`](crates/kernspeicher) | a thin CLI built on the library, no Rust required | `cargo install kernspeicher` |
 
-- **CLI:** install and run the `kernsp` command.
-- **Library:** add the `kernsp` crate to a Rust application and call the API
-  directly.
+Each crate has its own README with install instructions and usage examples.
+This file covers the parts shared between them: the map format, design
+notes, and how to build/test/publish the workspace.
 
-Both interfaces use the same `kernspeicher-core` engine internally.
+> Earlier releases were published under the names `kernspeicher-core` and
+> `kernsp`. Those names are retired -- use `kernspeicher-lib` and
+> `kernspeicher` going forward.
 
-## Installation
+## Why a map file instead of hardcoded offsets
 
-### Command-line tool
-
-Install the published CLI:
-
-```bash
-cargo install kernsp
-```
-
-Then check the available commands:
-
-```bash
-kernsp --help
-```
-
-To build from a local checkout instead:
-
-```bash
-cargo build --release -p kernsp
-```
-
-The executable is written to `target/release/kernsp`.
-
-### Rust library
-
-Add the public package to your application:
-
-```bash
-cargo add kernsp
-```
-
-Or add it manually to `Cargo.toml`:
-
-```toml
-[dependencies]
-kernsp = "0.1"
-```
-
-The `kernsp` package exposes the library API and the CLI binary. A basic
-library example looks like this:
-
-```rust
-use kernsp::{Map, Process};
-
-fn main() -> kernsp::Result<()> {
-    let map = Map::load("examples/example.json")?;
-    let process = Process::attach_by_name("target-process")?;
-
-    let player = process.resolve(&map, "local_player")?;
-    let health = process.read_field(&map, "Player", "health", player)?;
-
-    println!("Player health: {health:?}");
-    Ok(())
-}
-```
-
-The example map is included in the source repository at
-`examples/example.json`. Replace its illustrative target module and signature
-with values that match the process you are inspecting.
-
-## Quick CLI tour
-
-Start with a process you own. On Linux, for example:
-
-```bash
-sleep 60 &
-```
-
-Find a module base address:
-
-```bash
-kernsp base --process sleep --module sleep
-```
-
-Resolve a named root from a map:
-
-```bash
-kernsp resolve --process target-process \
-  --map examples/example.json --root local_player
-```
-
-Read a field at a known base address:
-
-```bash
-kernsp read --process target-process \
-  --map examples/example.json \
-  --struct Player --field health --base 0x7ff6a1b2c000
-```
-
-The `write` command explicitly opts into write access:
-
-```bash
-kernsp write --process target-process \
-  --map examples/example.json \
-  --struct Player --field health \
-  --base 0x7ff6a1b2c000 --value 100
-```
-
-Use these operations only with processes and memory you own or are authorized
-to inspect or modify. Operating-system permissions and process protections
-still apply.
-
-## Library API
-
-The library starts in read-only mode:
-
-```rust
-use kernsp::{Map, Process};
-
-let map = Map::load("examples/example.json")?;
-let process = Process::attach_by_name("target-process")?;
-let base = process.resolve(&map, "local_player")?;
-let value = process.read_field(&map, "Player", "health", base)?;
-println!("{value:?}");
-```
-
-Writing requires an explicit conversion to `ReadWrite`:
-
-```rust
-use kernsp::{Map, Process, Value};
-
-let map = Map::load("examples/example.json")?;
-let process = Process::attach_by_name("target-process")?.into_read_write();
-let base = process.resolve(&map, "local_player")?;
-
-process.write_field(
-    &map,
-    "Player",
-    "health",
-    base,
-    Value::I32(100),
-)?;
-```
-
-The public API also exposes `Process::attach_by_pid`, `read_bytes`,
-`module_base`, `scan_value`, and `rescan_values`. The main types are re-exported
-from `kernsp`, including `Map`, `Process`, `ReadOnly`, `ReadWrite`, `Address`,
-`Offset`, `Size`, `FieldType`, `Value`, `Signature`, and the value-scan types.
+- An absolute address dies on ASLR and the next binary update.
+- A byte **signature** (`48 8B 05 ?? ?? ?? ??`) survives recompiles as long
+  as the compiler's instruction pattern doesn't change.
+- A `.json` map is something you can read, diff in git, and hand to
+  someone else -- unlike a blob of magic numbers buried in source.
 
 ## Map format
-
-A map describes the target module, struct fields, and how to resolve a root
-pointer. This is a simplified example:
 
 ```json
 {
@@ -188,68 +54,44 @@ pointer. This is a simplified example:
 }
 ```
 
-`??` is a wildcard byte. `resolve: "direct"` uses the match address
-itself; `"riprelative"` decodes an x86-64 RIP-relative displacement.
-`dereference` controls the additional pointer hops after resolving the root.
-
-Unknown JSON keys are rejected, so a misspelled property does not silently
-become an ignored setting. See `examples/example.json` for the full example
-file and its supported fields.
-
-## Typed values and scanning
-
-Field types include signed and unsigned integers, `f32`, `f64`, booleans,
-byte arrays, UTF-8 strings, and pointers. Field offsets are represented as
-hexadecimal strings in the map. Optional XOR masks are applied on reads and
-writes; fixed-width byte and string fields use their declared lengths.
-
-The library also supports stateful value scanning. For example:
-
-```rust
-use kernsp::{FieldType, Process, ScanFilter, Value};
-
-let process = Process::attach_by_name("target-process")?;
-let mut results = process.scan_value(FieldType::I32, &Value::I32(100))?;
-
-println!("initial candidates: {}", results.len());
-
-// After the value changes in the target process:
-let remaining = process.rescan_values(&mut results, ScanFilter::Increased)?;
-println!("increased candidates: {remaining}");
-```
-
-Available filters include `Equal`, `NotEqual`, `Changed`, `Unchanged`,
-`Increased`, and `Decreased`. Numeric direction filters apply to numeric
-values; equality and change filters also support non-numeric values.
-
-## Lua feature
-
-Lua support is optional. Enable it through the public `kernsp` package:
-
-```toml
-[dependencies]
-kernsp = { version = "0.1", features = ["lua"] }
-```
-
-For a local workspace build, use:
-
-```bash
-cargo build -p kernsp --features lua
-```
+`??` is a wildcard byte. `resolve: "direct"` uses the match address itself;
+`"riprelative"` decodes an x86-64 RIP-relative displacement. `dereference`
+is how many extra pointer hops to follow after resolving the root before
+landing on the struct. Unknown JSON keys are rejected
+(`deny_unknown_fields`) -- a typo is a parse error, not a silently-ignored
+field. See `examples/example.json` for the full worked example.
 
 ## Design notes
 
-- `Address`, `Offset`, and `Size` are distinct types, preventing accidental
-  interchange of addresses and offsets at compile time.
-- Pointer arithmetic uses checked operations rather than wrapping.
-- `Process<ReadOnly>` has no write methods. Calling `into_read_write()` is an
-  explicit opt-in to the writable API.
-- OS-specific and unsafe operations are isolated in the platform backends.
-- Signature resolution reports zero or multiple matches instead of silently
-  choosing an arbitrary result.
+- `Address`, `Offset`, and `Size` are distinct types -- an offset can't be
+  passed where an address is expected; it won't compile.
+- Pointer arithmetic is checked, never wrapping.
+- `Process<ReadOnly>` has no write method at all. `into_read_write()` is
+  the one explicit, named opt-in into the writable half of the API.
+- All `unsafe`/OS-specific code lives in the platform backends
+  (`process_vm_readv`/`writev` on Linux, `ReadProcessMemory`/
+  `WriteProcessMemory` on Windows); everything above that is safe Rust.
+- Signature resolution refuses to guess: zero matches or more than one
+  match is a hard error, never "picks the first one."
+
+## Development
+
+```bash
+cargo test --workspace
+```
+
+## Publishing
+
+`kernspeicher` depends on `kernspeicher-lib`, so publish the library first:
+
+```bash
+cargo publish -p kernspeicher-lib
+# once it's live on crates.io's index:
+cargo publish -p kernspeicher
+```
 
 ## Contact
-  
-  Found a bug, have a question, or want to contribute?
-  
-  **Email:** kernsp.mail@proton.me
+
+Found a bug, have a question, or want to contribute?
+
+**Email:** kernsp.mail@proton.me

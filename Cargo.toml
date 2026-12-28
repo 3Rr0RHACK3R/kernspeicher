@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/kern-core",
-    "crates/kern-cli",
+    "crates/kernspeicher-lib",
+    "crates/kernspeicher",
 ]
 
 [workspace.package]

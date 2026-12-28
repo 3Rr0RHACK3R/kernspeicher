@@ -5,7 +5,7 @@
 
 #![cfg(target_os = "linux")]
 
-use kern::{platform::linux::LinuxProcess, platform::PlatformProcess, types::Address};
+use kernspeicher_lib::{platform::linux::LinuxProcess, platform::PlatformProcess, types::Address};
 use std::process::{Child, Command};
 use std::time::Duration;
 
